@@ -713,3 +713,29 @@ LANGUAGE sql STABLE AS $$
   )
 $$;
 DELETE FROM economy_rules WHERE key IN ('comedyVoteOpensHour', 'comedyVoteClosesHour');
+
+CREATE TABLE IF NOT EXISTS member_fees (
+  user_id integer PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  fee integer NOT NULL CHECK (fee >= 0),
+  set_by integer REFERENCES users(id) ON DELETE SET NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE slush_moves DROP CONSTRAINT IF EXISTS slush_moves_kind_check;
+ALTER TABLE slush_moves ADD CONSTRAINT slush_moves_kind_check CHECK (kind IN ('desvio', 'lavagem', 'prescricao', 'confisco', 'recompensa', 'deposito'));
+
+CREATE TABLE IF NOT EXISTS map_points (
+  id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  kind text NOT NULL CHECK (kind IN ('sede', 'territorio', 'viatura')),
+  name text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  lat double precision NOT NULL CHECK (lat BETWEEN -90 AND 90),
+  lng double precision NOT NULL CHECK (lng BETWEEN -180 AND 180),
+  status text CHECK (status IN ('operacional', 'em_missao', 'oficina', 'abatida')),
+  since date,
+  created_by integer REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK ((kind = 'viatura') = (status IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS map_points_one_sede ON map_points ((kind)) WHERE kind = 'sede';

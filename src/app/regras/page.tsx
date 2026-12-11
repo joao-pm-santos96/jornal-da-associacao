@@ -64,6 +64,7 @@ export default async function RulesPage() {
             <li>Publica <Link href="/decretos" className="underline hover:text-scoop">Decretos Presidenciais</Link>, numerados por ano. O mais recente fica em destaque na primeira página durante 14 dias.</li>
             <li>Pode revogar os seus decretos.</li>
             <li>Pode indultar faltas na escala.</li>
+            <li>Marca a sede, as conquistas e a frota no <Link href="/mapa" className="underline hover:text-scoop">mapa de conquista</Link>.</li>
           </ul>
         </div>
         <div className="border-2 border-ink bg-white p-3">
@@ -71,6 +72,7 @@ export default async function RulesPage() {
           <ul className="mt-1 list-disc space-y-1 pl-6 text-sm">
             <li>Gere o <Link href="/cofre" className="underline hover:text-scoop">Cofre</Link>.</li>
             <li>Aplica <strong>multas</strong> e atribui <strong>subsídios</strong>, sempre com motivo, que fica público no livro. Os subsídios só saem até ao saldo disponível do Cofre.</li>
+            <li>Fixa a <strong>cota de cada sócio</strong>, entre 0 e o triplo da cota base, por despacho público.</li>
             <li>Para se pagar a si próprio precisa do aval do Presidente. Conflitos de interesses existem; agora há quem os vigie.</li>
           </ul>
         </div>
@@ -104,7 +106,7 @@ export default async function RulesPage() {
             <tr><td className="p-2">Receber um 😂 de outro sócio (um por sócio por dia, até {t.laughCap} por semana)</td><td className="p-2 text-right font-bold">{t.laugh} {t.laugh === 1 ? "ponto" : "pontos"}</td></tr>
             <tr><td className="p-2">Cumprir a semana da escala</td><td className="p-2 text-right font-bold">+{t.rotaDone} pontos</td></tr>
             <tr><td className="p-2">Falhar a semana da escala</td><td className="p-2 text-right font-bold text-scoop">0 pontos e −{t.rotaMissedFine} ☕</td></tr>
-            <tr><td className="p-2">Cota semanal, cobrada à segunda-feira</td><td className="p-2 text-right font-bold text-scoop">−{t.weeklyFee} ☕</td></tr>
+            <tr><td className="p-2">Cota semanal, cobrada à segunda-feira (base; o Tesoureiro pode fixar cotas individuais)</td><td className="p-2 text-right font-bold text-scoop">−{t.weeklyFee} ☕</td></tr>
           </tbody>
         </table>
         <ul className="list-disc space-y-1 pl-6">

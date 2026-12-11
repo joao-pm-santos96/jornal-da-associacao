@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { GRAOS, shortDate } from "@/lib/economy";
+import { GRAOS, balanceOf, shortDate } from "@/lib/economy";
 import { formatDateTime } from "@/lib/dates";
 import { holds } from "@/lib/offices";
 import { getNow } from "@/lib/seasons";
-import { slushState } from "@/lib/slush";
-import { DenounceButton, LaunderForm } from "../RepresentationForms";
+import { DEPOSIT_COVER, slushState } from "@/lib/slush";
+import { DenounceButton, DepositForm, LaunderForm } from "../RepresentationForms";
 
 const KIND: Record<string, string> = {
   desvio: "Desvio",
@@ -14,15 +14,17 @@ const KIND: Record<string, string> = {
   prescricao: "Prescrição",
   confisco: "Confiscado",
   recompensa: "Prémio de delação",
+  deposito: "Depósito",
 };
 
 export default async function SlushPage() {
   const user = await requireUser();
   const now = await getNow();
-  const [state, treasurer, president] = await Promise.all([
+  const [state, treasurer, president, wallet] = await Promise.all([
     slushState(user.id, now),
     holds("tesoureiro", user.id),
     holds("presidente", user.id),
+    balanceOf(user.id),
   ]);
   if (state.history.length === 0 && !treasurer && !president) notFound();
   const left = Math.max(0, Math.min(GRAOS.slushWashCap - state.washed, state.balance));
@@ -73,6 +75,15 @@ export default async function SlushPage() {
           <LaunderForm left={left} />
         </section>
       )}
+
+      <section className="space-y-2 border-2 border-ink bg-white p-4">
+        <h2 className="font-display text-2xl font-black">🏝️ Depósito offshore</h2>
+        <p className="text-sm text-muted">
+          Passa grãos da tua carteira para o saco. No teu extrato aparecem como «{DEPOSIT_COVER}». Contam como dinheiro sujo: sobem o risco numa
+          auditoria, só prescrevem ao fim de {GRAOS.slushPrescribeWeeks} semanas e, se fores apanhado, vão com o resto para o Cofre.
+        </p>
+        <DepositForm wallet={wallet} />
+      </section>
 
       {state.balance > 0 && (
         <section className="space-y-2 border-2 border-scoop bg-white p-4">

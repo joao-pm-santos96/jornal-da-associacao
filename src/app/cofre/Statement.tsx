@@ -25,6 +25,7 @@ const ICON: Record<string, string> = {
   representacao: "💼",
   confisco: "🚔",
   consultoria: "📎",
+  donativo: "🎗️",
   auditoria: "🔍",
 };
 

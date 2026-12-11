@@ -16,6 +16,7 @@ import {
 import { easterSunday, lisbon } from "./seasons";
 import { loadRules, type Rules } from "./rules";
 import { isOpen } from "./modules";
+import { memberFees } from "./fees";
 
 type LedgerRow = { user_id: number; amount: number; reason: string; kind: string };
 
@@ -45,6 +46,7 @@ async function payWeek(week: string, monday: string): Promise<PayrollNotice[] | 
   const economy = await loadEconomy();
   const R = await loadRules();
   if (!economy.start) return null;
+  const fees = await memberFees();
   const weekLo = lisbonMidnight(week);
   const from = economy.start > weekLo ? economy.start : weekLo;
   const points = await weekPoints(week, from, lisbonMidnight(monday));
@@ -76,7 +78,7 @@ async function payWeek(week: string, monday: string): Promise<PayrollNotice[] | 
     }
     let fee = 0;
     if ((created.get(p.user_id) ?? monday) < monday) {
-      fee = debit(bal, R.weeklyFee, R.debtFloor);
+      fee = debit(bal, fees.get(p.user_id) ?? R.weeklyFee, R.debtFloor);
       if (fee > 0) rows.push({ user_id: p.user_id, amount: -fee, reason: "Cota semanal", kind: "cota" });
       bal -= fee;
     }
