@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "if [ \"$VERCEL_ENV\" = production ]; then npm run db:init; fi && next build",
     "start": "next start",
     "lint": "eslint",
     "db:init": "tsx scripts/db-init.mts",
