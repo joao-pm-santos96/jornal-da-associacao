@@ -739,3 +739,19 @@ CREATE TABLE IF NOT EXISTS map_points (
   CHECK ((kind = 'viatura') = (status IS NOT NULL))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS map_points_one_sede ON map_points ((kind)) WHERE kind = 'sede';
+
+WITH once AS (
+  INSERT INTO settings (key, value) VALUES ('mapa_pontos_iniciais', 'sim') ON CONFLICT (key) DO NOTHING RETURNING key
+)
+INSERT INTO map_points (kind, name, lat, lng)
+SELECT v.kind, v.name, v.lat, v.lng FROM once, (VALUES
+  ('sede', 'Sede', 40.617544603339205, -8.667954052106557),
+  ('territorio', 'Sala de auxílio', 40.61756510689226, -8.667991441488594),
+  ('territorio', 'Sala de investigação', 40.58971298471974, -8.636643807877281),
+  ('territorio', 'Sala de produção', 40.59029128820985, -8.636968172551336),
+  ('territorio', 'Sala 2', 40.70983907332478, -8.48575396715951),
+  ('territorio', 'Sala 1', 40.710208584683265, -8.486417034622681),
+  ('territorio', 'Restaurante auxiliar', 40.70009865324565, -8.49152522495314),
+  ('territorio', 'Restaurante principal', 40.61930006592523, -8.66743892497594)
+) AS v(kind, name, lat, lng)
+WHERE NOT EXISTS (SELECT 1 FROM map_points WHERE kind = 'sede');
