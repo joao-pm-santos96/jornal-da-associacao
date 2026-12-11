@@ -3,10 +3,13 @@ import { randomInt } from "node:crypto";
 import { sql } from "./db";
 import { GRAOS, addDays, debit, weekOf } from "./economy";
 import { getRules } from "./rules";
+import { holds } from "./offices";
 
 export const EXCUSE_MAX = 120;
 
 export const REPRESENTATION = "Despesas de representação";
+
+export const DEPOSIT_COVER = "Donativo a uma IPSS";
 
 export type SlushState = {
   balance: number;
@@ -37,8 +40,8 @@ export async function slushState(ownerId: number, now: Date): Promise<SlushState
       SELECT
         coalesce(sum(amount), 0)::int AS balance,
         coalesce(sum(-amount) FILTER (WHERE kind = 'lavagem' AND week_start = ${week}::date), 0)::int AS washed,
-        coalesce(sum(amount) FILTER (WHERE kind IN ('desvio', 'recompensa') AND week_start > ${limit}::date), 0)::int AS recent,
-        min(week_start) FILTER (WHERE kind IN ('desvio', 'recompensa') AND week_start > ${limit}::date)::text AS oldest,
+        coalesce(sum(amount) FILTER (WHERE kind IN ('desvio', 'recompensa', 'deposito') AND week_start > ${limit}::date), 0)::int AS recent,
+        min(week_start) FILTER (WHERE kind IN ('desvio', 'recompensa', 'deposito') AND week_start > ${limit}::date)::text AS oldest,
         bool_or(kind = 'recompensa' AND week_start = ${week}::date) AS immune,
         bool_or(kind = 'desvio' AND week_start = ${week}::date) AS desviou,
         EXISTS (SELECT 1 FROM audits WHERE auditor_id = ${ownerId} AND kind = 'denuncia' AND week_start = ${week}::date) AS denounced
@@ -153,7 +156,7 @@ export async function runPrescriptions(now: Date): Promise<Prescription[]> {
   return (await sql`
     WITH s AS (
       SELECT owner_id, sum(amount)::int AS balance,
-        coalesce(sum(amount) FILTER (WHERE kind IN ('desvio', 'recompensa') AND week_start > ${limit}::date), 0)::int AS recent
+        coalesce(sum(amount) FILTER (WHERE kind IN ('desvio', 'recompensa', 'deposito') AND week_start > ${limit}::date), 0)::int AS recent
       FROM slush_moves GROUP BY owner_id
     ),
     p AS (
@@ -191,4 +194,8 @@ export async function auditedThisWeek(userId: number, week: string): Promise<boo
 export async function readLetters(userId: number): Promise<Set<string>> {
   const rows = (await sql`SELECT office FROM office_letters WHERE user_id = ${userId}`) as { office: string }[];
   return new Set(rows.map((r) => r.office));
+}
+
+export async function canUseSlush(userId: number): Promise<boolean> {
+  return (await holds("tesoureiro", userId)) || (await holds("presidente", userId)) || (await hasSlushHistory(userId));
 }

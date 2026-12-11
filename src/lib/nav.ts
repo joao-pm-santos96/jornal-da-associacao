@@ -36,6 +36,7 @@ export function navSections({ casinoOpen, season }: { casinoOpen: boolean; seaso
         { href: "/assembleia", label: "Assembleia" },
         { href: "/decretos", label: "Decretos" },
         { href: "/cofre", label: "Cofre" },
+        { href: "/mapa", label: "Mapa" },
         { href: "/regras", label: "Constituição" },
       ],
     },

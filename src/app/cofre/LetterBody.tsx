@@ -21,6 +21,10 @@ export function LetterBody({ office }: { office: keyof typeof TITLE }) {
           <strong>Lavagem:</strong> até {GRAOS.slushWashCap} ☕ por semana passam do saco para a tua carteira, como «Consultoria».
         </li>
         <li>
+          <strong>Depósito offshore:</strong> também podes meter grãos teus no saco, longe dos olhares. No extrato aparece um «Donativo a
+          uma IPSS».
+        </li>
+        <li>
           <strong>Prescrição:</strong> ao fim de {GRAOS.slushPrescribeWeeks} semanas, o que sobrar passa sozinho, limpinho.
         </li>
         <li>

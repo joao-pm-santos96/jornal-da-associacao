@@ -102,7 +102,7 @@ export async function treasuryStatement(): Promise<StatementLine[]> {
     const before = held.get(l.user_id) ?? 0;
     const after = before + l.amount;
     held.set(l.user_id, after);
-    const delta = Math.max(before, 0) - Math.max(after, 0) + (l.kind === "consultoria" ? l.amount : 0);
+    const delta = Math.max(before, 0) - Math.max(after, 0) + (l.kind === "consultoria" || l.kind === "donativo" ? l.amount : 0);
     if (delta === 0) continue;
     cofre += delta;
     const prev = lines.at(-1);

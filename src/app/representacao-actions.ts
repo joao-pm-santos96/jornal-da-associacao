@@ -10,7 +10,7 @@ import { GOVERNMENT, LETTER_PUSH, getOffices, holds, type Office } from "@/lib/o
 import { pushToAllExcept, pushToUsers } from "@/lib/push";
 import { getNow } from "@/lib/seasons";
 import { grains } from "@/lib/grains";
-import { EXCUSE_MAX, REPRESENTATION, bust, representationTotal, rollCaught, slushHolders, slushState, type Busted } from "@/lib/slush";
+import { DEPOSIT_COVER, EXCUSE_MAX, REPRESENTATION, bust, canUseSlush, representationTotal, rollCaught, slushHolders, slushState, type Busted } from "@/lib/slush";
 
 async function inOffice(userId: number): Promise<boolean> {
   return (await holds("tesoureiro", userId)) || (await holds("presidente", userId));
@@ -72,6 +72,32 @@ export async function launder(_prev: FormState, form: FormData): Promise<FormSta
   }
   revalidatePath("/", "layout");
   return { ok: `${amount} ☕ de consultoria na tua carteira. Limpinhos.` };
+}
+
+export async function depositSlush(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  if (!(await canUseSlush(user.id))) return { error: "Não tens saco azul." };
+  const economy = await getEconomy();
+  if (!economy.open) return { error: "O Cofre está fechado para obras." };
+  const amount = Number(field(form, "amount"));
+  if (!Number.isInteger(amount) || amount < 1) return { error: "A quantia tem de ser um número inteiro de grãos." };
+  const week = weekOf(await getNow());
+  const [row] = (await sql`
+    WITH m AS (
+      INSERT INTO slush_moves (owner_id, amount, kind, reason, week_start)
+      SELECT ${user.id}, ${amount}, 'deposito', 'Depósito pessoal', ${week}::date
+      WHERE (SELECT coalesce(sum(amount), 0) FROM ledger WHERE user_id = ${user.id} AND NOT archived) >= ${amount}
+      RETURNING id
+    ),
+    l AS (
+      INSERT INTO ledger (user_id, amount, reason, kind)
+      SELECT ${user.id}, ${-amount}, ${DEPOSIT_COVER}, 'donativo' FROM m
+    )
+    SELECT count(*)::int AS n FROM m
+  `) as { n: number }[];
+  if (row.n === 0) return { error: `Não tens ${amount} ☕ na carteira.` };
+  revalidatePath("/", "layout");
+  return { ok: `${amount} ☕ no saco. No teu extrato aparece um «${DEPOSIT_COVER}». Que alma generosa.` };
 }
 
 function announce(busted: Busted[], denounced: boolean) {

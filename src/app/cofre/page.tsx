@@ -15,6 +15,8 @@ import { RepresentationForm } from "./RepresentationForms";
 import { EXCUSE_MAX, hasSlushHistory, readLetters, slushState, type SlushState } from "@/lib/slush";
 import { ConfidentialLetter } from "./ConfidentialLetter";
 import { LetterBody } from "./LetterBody";
+import { FeesForm } from "./FeesForm";
+import { feeMax, memberFees } from "@/lib/fees";
 
 function signed(n: number): string {
   return n > 0 ? `+${n}` : String(n);
@@ -42,7 +44,7 @@ export default async function TreasuryPage() {
   const user = await requireUser();
   const now = await getNow();
   const week = weekOf(now);
-  const [economy, movements, offices] = await Promise.all([getEconomy(), listMovements(), getOffices()]);
+  const [economy, movements, offices, fees] = await Promise.all([getEconomy(), listMovements(), getOffices(), memberFees()]);
   const isTreasurer = offices.tesoureiro?.user_id === user.id;
   const isPresident = offices.presidente?.user_id === user.id;
 
@@ -118,7 +120,7 @@ export default async function TreasuryPage() {
                 <strong>{mine.points} pontos</strong> até agora
                 {mine.rota === "pending" && " (estás na escala: publica até domingo)"}
                 {mine.rota === "pardoned" && " (indultado da escala)"}. Ordenado estimado na segunda-feira:{" "}
-                <strong>{estimate.get(user.id) ?? 0} ☕</strong>, menos a cota de {R.weeklyFee} ☕.
+                <strong>{estimate.get(user.id) ?? 0} ☕</strong>, menos a cota de {fees.get(user.id) ?? R.weeklyFee} ☕.
               </p>
               <p className="mt-1 text-xs text-muted">
                 Post {R.post} · comentário {R.comment} (até {R.commentCap} por semana) · 😂 recebido {R.laugh} (um por sócio por dia, até {R.laughCap}) · escala cumprida {R.rotaDone}.
@@ -226,6 +228,14 @@ export default async function TreasuryPage() {
                   Reparte uma parte do Cofre por igual pelos {economy.balances.length} sócios, tu incluído. Os grãos que não dividam certo ficam no Cofre. Sai um despacho público.
                 </p>
                 <RedistributeForm available={Math.max(economy.available, 0)} members={economy.balances.length} />
+              </div>
+              <div className="mt-4 space-y-2 border-t-2 border-dashed border-ink pt-3">
+                <h3 className="font-bold">🧾 Cotas individuais</h3>
+                <p className="text-sm text-muted">
+                  Em branco, o sócio paga a cota base ({R.weeklyFee} ☕). Cada cota vai de 0 ao triplo da base ({feeMax(R.weeklyFee)} ☕) e conta a partir da
+                  segunda-feira seguinte. Sai um despacho público com os nomes.
+                </p>
+                <FeesForm members={members.map((m) => ({ ...m, fee: fees.get(m.id) ?? null }))} base={R.weeklyFee} max={feeMax(R.weeklyFee)} />
               </div>
               <p className="mt-4 border-t-2 border-dashed border-ink pt-3 text-sm">
                 <Link href="/cofre/tabela" className="font-bold underline hover:text-scoop">⚙️ Mudar preços, taxas e percentagens →</Link>
