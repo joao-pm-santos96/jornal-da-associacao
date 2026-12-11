@@ -74,8 +74,14 @@ export function MapBoard({ points, canEdit }: { points: MapPoint[]; canEdit: boo
       if (!m || !group) return;
       group.clearLayers();
       for (const p of points) {
-        const icon = L.divIcon({ html: pinEmoji(p), className: "text-2xl leading-none [text-shadow:0_1px_2px_#fff]", iconSize: [36, 28], iconAnchor: [18, 14] });
-        L.marker([p.lat, p.lng], { icon, title: p.name }).bindPopup(popup(p)).addTo(group);
+        const sede = p.kind === "sede";
+        const icon = L.divIcon({
+          html: `<span class="flex h-full w-full items-center justify-center rounded-full border-2 border-ink ${sede ? "bg-flash text-xl" : "bg-paper text-base"} shadow-[2px_2px_0_#141414]">${pinEmoji(p)}</span>`,
+          className: "",
+          iconSize: sede ? [40, 40] : [32, 32],
+          iconAnchor: sede ? [20, 20] : [16, 16],
+        });
+        L.marker([p.lat, p.lng], { icon, title: p.name, zIndexOffset: sede ? 1000 : 0 }).bindPopup(popup(p)).addTo(group);
       }
       if (points.length > 0) m.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), { padding: [40, 40], maxZoom: 13 });
     });
@@ -118,7 +124,9 @@ export function MapBoard({ points, canEdit }: { points: MapPoint[]; canEdit: boo
 
   return (
     <div className="space-y-6">
-      <div ref={container} className="relative z-0 h-[60vh] min-h-80 border-4 border-ink" />
+      <div className="[&_.leaflet-tile-pane]:[filter:grayscale(1)_sepia(0.45)_contrast(1.1)_brightness(1.03)]">
+        <div ref={container} className="relative z-0 h-[60vh] min-h-80 border-4 border-ink bg-paper shadow-[6px_6px_0_#141414]" />
+      </div>
       {canEdit && <p className="text-xs text-muted">Toca no mapa para marcar o sítio do ponto que estás a criar ou a editar.</p>}
 
       {canEdit && <PointForm key={draft.id} draft={draft} setDraft={setDraft} />}
