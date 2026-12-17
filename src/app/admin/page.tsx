@@ -9,6 +9,7 @@ import { OfficeForm } from "./OfficeForm";
 import { TimeMachineForm } from "./TimeMachineForm";
 import { ResetRulesForm } from "./ResetRulesForm";
 import { AnnouncementForm } from "./AnnouncementForm";
+import { InjectionForm } from "./InjectionForm";
 import { RULE_KEYS, defaultRules, getRules } from "@/lib/rules";
 import { getFakeNow } from "@/lib/seasons";
 import { getOffices } from "@/lib/offices";
@@ -59,6 +60,13 @@ export default async function AdminPage() {
             apostas: offices.apostas?.user_id,
           }}
         />
+      </section>
+      <section className="space-y-3">
+        <h2 className="border-b-2 border-ink pb-1 font-display text-2xl font-black">💸 Injetar grãos</h2>
+        <p className="text-sm text-muted">
+          Cria grãos novos: a massa monetária sobe e vão direitos para a conta do sócio, sem tirar nada ao Cofre. Fica no livro do Cofre como injeção.
+        </p>
+        <InjectionForm members={users.map((u) => ({ id: u.id, name: u.name })).sort((a, b) => a.name.localeCompare(b.name))} />
       </section>
       <section className="space-y-3">
         <h2 className="border-b-2 border-ink pb-1 font-display text-2xl font-black">📣 Aviso a todos</h2>

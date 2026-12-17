@@ -123,3 +123,39 @@ export async function setModuleOpen(module: string, open: boolean): Promise<void
   after(() => pushToAllExcept(user.id, { title: "🛠️ Intervenção da Administração", body: title, url: "/decretos" }));
   revalidatePath("/", "layout");
 }
+
+export async function injectGrains(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  if (!user.is_admin) return { error: "Sem permissões." };
+  const target = Number(field(form, "user_id"));
+  const amount = Number(field(form, "amount"));
+  const reason = field(form, "reason").replace(/\s+/g, " ").trim();
+  const title = field(form, "title");
+  const body = field(form, "body");
+  if (!Number.isInteger(target) || target <= 0) return { error: "Escolhe o sócio." };
+  if (!Number.isInteger(amount) || amount < 1 || amount > 1_000_000) return { error: "A quantia tem de ser um número inteiro entre 1 e 1 000 000." };
+  if (reason.length < 3 || reason.length > 200) return { error: "O motivo precisa de 3 a 200 caracteres." };
+  if ((title || body) && (title.length < 3 || title.length > 80 || body.length < 3 || body.length > 300)) {
+    return { error: "A notificação precisa de título (3 a 80) e texto (3 a 300), ou deixa os dois em branco." };
+  }
+  const [row] = (await sql`
+    WITH u AS (
+      SELECT id, name FROM users WHERE id = ${target}
+        AND EXISTS (SELECT 1 FROM settings WHERE key = 'economia_massa')
+    ),
+    m AS (
+      UPDATE settings SET value = (value::int + ${amount})::text WHERE key = 'economia_massa' AND EXISTS (SELECT 1 FROM u)
+    ),
+    s AS (
+      INSERT INTO supply_changes (amount, reason) SELECT ${amount}, ${reason} FROM u
+    ),
+    l AS (
+      INSERT INTO ledger (user_id, amount, reason, kind, created_by) SELECT u.id, ${amount}, ${reason}, 'injecao', ${user.id} FROM u
+    )
+    SELECT name FROM u
+  `) as { name: string }[];
+  if (!row) return { error: "Não foi possível: confirma o sócio e se a economia já abriu." };
+  if (title) after(() => pushToAllExcept(0, { title, body, url: "/cofre" }));
+  revalidatePath("/", "layout");
+  return { ok: `${amount} ☕ novos em circulação, na conta de ${row.name}.${title ? " Notificação enviada a todos." : ""}` };
+}
